@@ -163,8 +163,9 @@ function Self.Clear(unit)
         Self.queue[unit] = nil
     else
         Self.lastQueued = 0
-        Util.Tbl.Release(true, unpack(Self.cache))
-        wipe(Self.cache)
+        for cachedUnit in pairs(Self.cache) do
+            Self.Clear(cachedUnit)
+        end
         wipe(Self.queue)
     end
 end
@@ -309,14 +310,14 @@ function Self:CHAT_MSG_SYSTEM(_, msg)
 end
 
 ---@param active boolean
-function Self:ACTIVE_CHANGE(active)
+function Self:ACTIVE_CHANGE(_, active)
     if not active then
         Self.Clear()
     end
 end
 
 ---@param tracking boolean
-function Self:TRACKING_CHANGE(tracking)
+function Self:TRACKING_CHANGE(_, tracking)
     if tracking then
         Self.Queue()
         Self.Start()

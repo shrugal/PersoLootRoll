@@ -29,6 +29,21 @@ function Module:CheckState(...)
     self.initialized = true
 end
 
+-- Check the module state whenever the given message or event fires.
+-- This needs its own listener, because AceEvent removes everything registered on a module when the module is disabled.
+---@param message string
+---@param event? string
+function Module:CheckStateOn(message, event)
+    self.stateListener = self.stateListener or LibStub("AceEvent-3.0"):Embed({})
+
+    local fn = function () self:CheckState() end
+
+    self.stateListener:RegisterMessage(message, fn)
+    if event then
+        self.stateListener:RegisterEvent(event, fn)
+    end
+end
+
 -- Core
 ---@class GUI: AceModule, AceEvent-3.0
 Addon.GUI = Addon:NewModule("GUI", Module, "AceEvent-3.0")

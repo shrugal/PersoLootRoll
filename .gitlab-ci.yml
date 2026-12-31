@@ -39,6 +39,24 @@ test:
   script:
     - lua Test.lua -b
   
+simtest:
+  stage: test
+  # Keep in sync with IMAGE in Tests/Sim/run.py
+  image:
+    name: ghcr.io/osso/wow-ui-sim:0.1.44@sha256:35cffab5087d3b4e73ba225d26dddbc248e32cf306c8d3e06517b295c5345795
+    entrypoint: [""]
+  before_script: []
+  variables:
+    GIT_DEPTH: 1
+    GIT_SUBMODULE_STRATEGY: normal
+  script:
+    - python3 Tests/Sim/run.py
+  artifacts:
+    when: always
+    paths:
+      - Tests/Sim/out/*.log
+    expire_in: 1 week
+
 curseforge:
   stage: deploy
   only: *releases

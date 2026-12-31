@@ -101,7 +101,7 @@ function Self.CreditGP(roll, unit, amount, undo, trys)
     if trys == 0 then
         Addon:Error(L["EPGP_ERROR_CREDIT_GP_FAILED"], gp, unit, link)
     elseif not GS:IsCurrentState() then
-        Self:ScheduleTimer(Self.UnitCreditEP, 0.5, roll, unit, amount, undo, (trys or Self.CREDIT_MAX_TRYS) - 1)
+        Self:ScheduleTimer(Self.CreditGP, 0.5, roll, unit, amount, undo, (trys or Self.CREDIT_MAX_TRYS) - 1)
     elseif not EPGP:CanIncGPBy(link, gp) then
         Addon:Error(L["EPGP_ERROR_CREDIT_GP_FAILED"], gp, unit, link)
     else
@@ -181,7 +181,7 @@ function Self.RegisterOptions()
             args = {
                 desc = {type = "description", fontSize = "medium", order = it(), name = L["EPGP_OPT_DESC"] .. "\n"},
                 warningNoAddon = {type = "description", fontSize = "medium", order = it(), name = L["EPGP_OPT_WARNING_NO_ADDON"] .. "\n", hidden = function () return C_AddOns.IsAddOnLoaded("EPGP") end},
-                warningNoOfficer = {type = "description", fontSize = "medium", order = it(), name = L["EPGP_OPT_WARNING_NO_OFFICER"] .. "\n", hidden = CanEditOfficerNote},
+                warningNoOfficer = {type = "description", fontSize = "medium", order = it(), name = L["EPGP_OPT_WARNING_NO_OFFICER"] .. "\n", hidden = function () return C_GuildInfo.CanEditOfficerNote() end},
                 enable = {
                     name = L["OPT_ENABLE"],
                     desc = L["OPT_ENABLE_MODULE_DESC"],
@@ -276,8 +276,7 @@ function Self:OnInitialize()
 
     -- State
     Self:CheckState()
-    Self:RegisterEvent("RAID_ROSTER_UPDATE", Self.CheckState)
-    Self:RegisterMessage(Addon.EVENT_TRACKING_CHANGE, Self.CheckState)
+    Self:CheckStateOn(Addon.EVENT_TRACKING_CHANGE, "RAID_ROSTER_UPDATE")
 end
 
 function Self:OnEnable()
@@ -319,7 +318,7 @@ function Self:ROLL_AWARD(_, roll, winner)
 
         -- Credit the winner
         local gp = Self.RollGP(roll)
-        if gp > 0 and winner and IsGuildMember(winner) then
+        if gp > 0 and winner and Unit.IsGuildMember(winner) then
             Self.CreditGP(roll, winner, gp)
         end
     end

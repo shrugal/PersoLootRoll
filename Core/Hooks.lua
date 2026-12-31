@@ -25,6 +25,13 @@ end
 --                   GroupLootRoll                   --
 -------------------------------------------------------
 
+-- Get the frame that holds the buttons of a loot roll frame, which is the loot roll frame itself before patch 12.1.7
+---@param frame Frame
+---@return Frame
+function Self.GetLootButtons(frame)
+    return frame.LootButtonContainer or frame
+end
+
 function Self.EnableGroupLootRollHook()
     -- GetLootRollTimeLeft
     if not Self:IsHooked("GetLootRollTimeLeft") then
@@ -106,6 +113,7 @@ function Self.EnableGroupLootRollHook()
             local roll = Roll.Get(self.rollID)
             local owner = roll.item.owner
             local color = Unit.Color(owner)
+            local buttons = Self.GetLootButtons(self)
 
             -- Player name
             self.Name:SetMaxLines(1)
@@ -127,14 +135,14 @@ function Self.EnableGroupLootRollHook()
 
             -- Buttons
             if roll.item.isOwner and Util.Check(Session.GetMasterlooter(), Session.rules.allowKeep, roll.isOwner) then
-                self.NeedButton:SetNormalTexture("Interface\\AddOns\\PersoLootRoll\\Media\\Roll-Keep-Up")
-                self.NeedButton:SetHighlightTexture("Interface\\AddOns\\PersoLootRoll\\Media\\Roll-Keep-Highlight")
-                self.NeedButton:SetPushedTexture("Interface\\AddOns\\PersoLootRoll\\Media\\Roll-Keep-Down")
-                self.NeedButton.tooltipText = L["KEEP"]
-                self.PassButton:SetNormalTexture("Interface\\AddOns\\PersoLootRoll\\Media\\Roll-Pass-Up")
-                self.PassButton:SetHighlightTexture("Interface\\AddOns\\PersoLootRoll\\Media\\Roll-Pass-Highlight")
-                self.PassButton:SetPushedTexture("Interface\\AddOns\\PersoLootRoll\\Media\\Roll-Pass-Down")
-                self.PassButton.tooltipText = L["GIVE_AWAY"]
+                buttons.NeedButton:SetNormalTexture("Interface\\AddOns\\PersoLootRoll\\Media\\Roll-Keep-Up")
+                buttons.NeedButton:SetHighlightTexture("Interface\\AddOns\\PersoLootRoll\\Media\\Roll-Keep-Highlight")
+                buttons.NeedButton:SetPushedTexture("Interface\\AddOns\\PersoLootRoll\\Media\\Roll-Keep-Down")
+                buttons.NeedButton.tooltipText = L["KEEP"]
+                buttons.PassButton:SetNormalTexture("Interface\\AddOns\\PersoLootRoll\\Media\\Roll-Pass-Up")
+                buttons.PassButton:SetHighlightTexture("Interface\\AddOns\\PersoLootRoll\\Media\\Roll-Pass-Highlight")
+                buttons.PassButton:SetPushedTexture("Interface\\AddOns\\PersoLootRoll\\Media\\Roll-Pass-Down")
+                buttons.PassButton.tooltipText = L["GIVE_AWAY"]
             end
 
             -- Highlight
@@ -157,20 +165,22 @@ function Self.EnableGroupLootRollHook()
 
     local onHide = function (self)
         if Roll.IsPlrId(self.rollID) then
+            local buttons = Self.GetLootButtons(self)
+
             -- Player name
             self.Name:SetMaxLines(0)
             self.Name:SetHeight(30)
             self.Player:Hide()
 
             -- Buttons
-            self.NeedButton:SetNormalTexture("Interface\\Buttons\\UI-GroupLoot-Dice-Up")
-            self.NeedButton:SetHighlightTexture("Interface\\Buttons\\UI-GroupLoot-Dice-Highlight")
-            self.NeedButton:SetPushedTexture("Interface\\Buttons\\UI-GroupLoot-Dice-Down")
-            self.NeedButton.tooltipText = NEED
-            self.PassButton:SetNormalTexture("Interface\\Buttons\\UI-GroupLoot-Pass-Up")
-            self.PassButton:SetHighlightTexture("Interface\\Buttons\\UI-GroupLoot-Pass-Highlight")
-            self.PassButton:SetPushedTexture("Interface\\Buttons\\UI-GroupLoot-Pass-Down")
-            self.PassButton.tooltipText = PASS
+            buttons.NeedButton:SetNormalAtlas("lootroll-toast-icon-need-up")
+            buttons.NeedButton:SetHighlightAtlas("lootroll-toast-icon-need-highlight")
+            buttons.NeedButton:SetPushedAtlas("lootroll-toast-icon-need-down")
+            buttons.NeedButton.tooltipText = NEED
+            buttons.PassButton:SetNormalAtlas("lootroll-toast-icon-pass-up")
+            buttons.PassButton:SetHighlightAtlas("lootroll-toast-icon-pass-highlight")
+            buttons.PassButton:SetPushedAtlas("lootroll-toast-icon-pass-down")
+            buttons.PassButton.tooltipText = PASS
 
             -- Highlight
             self.Highlight:Hide()
@@ -179,7 +189,8 @@ function Self.EnableGroupLootRollHook()
 
     local onButtonClick = function (self, button)
         if button == "RightButton" then
-            local rollId, bid = self:GetParent().rollID, self:GetID()
+            local parent = self:GetParent()
+            local rollId, bid = parent.rollID or parent:GetParent().rollID, self:GetID()
             local roll = Roll.IsPlrId(rollId) and Roll.Get(rollId)
             if roll and roll.owner == Session.GetMasterlooter() then
                 local answers = Session.rules["answers" .. bid]
@@ -207,11 +218,12 @@ function Self.EnableGroupLootRollHook()
         end
 
         -- OnClick
-        if not Self:IsHooked(frame.NeedButton, "OnClick") then
-            Self:RawHookScript(frame.NeedButton, "OnClick", onButtonClick)
-            frame.NeedButton:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-            Self:RawHookScript(frame.GreedButton, "OnClick", onButtonClick)
-            frame.GreedButton:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+        local buttons = Self.GetLootButtons(frame)
+        if not Self:IsHooked(buttons.NeedButton, "OnClick") then
+            Self:RawHookScript(buttons.NeedButton, "OnClick", onButtonClick)
+            buttons.NeedButton:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+            Self:RawHookScript(buttons.GreedButton, "OnClick", onButtonClick)
+            buttons.GreedButton:RegisterForClicks("LeftButtonUp", "RightButtonUp")
         end
 
         -- OnLeave
@@ -265,8 +277,8 @@ function Self.DisableGroupLootRoll()
 
         Self:Unhook(frame, "OnShow")
         Self:Unhook(frame, "OnHide")
-        Self:Unhook(frame.NeedButton, "OnClick")
-        Self:Unhook(frame.GreedButton, "OnClick")
+        Self:Unhook(Self.GetLootButtons(frame).NeedButton, "OnClick")
+        Self:Unhook(Self.GetLootButtons(frame).GreedButton, "OnClick")
         Self:Unhook(frame.IconFrame, "OnLeave")
     end
 

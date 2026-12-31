@@ -349,7 +349,7 @@ function Self:CheckState(refresh)
                 local fn = Self["On" .. Util.Str.UcFirst(s:lower()) .. "Changed"]
 
                 if fn then fn(self, self.state >= i) end
-                Self:SendMessage("STATE_" .. s .. "_CHANGE", self.state >= i)
+                self:SendMessage(Self["EVENT_" .. s .. "_CHANGE"], self.state >= i)
             end
         end
     end

@@ -453,6 +453,8 @@ end
 local clearFn = function(roll)
     if roll.status < Self.STATUS_DONE then
         roll:Cancel()
+    else
+        roll:HideRollFrame()
     end
 
     Addon.rolls[roll.id] = nil

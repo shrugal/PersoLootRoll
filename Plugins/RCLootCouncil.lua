@@ -347,7 +347,7 @@ end
 
 function Self:OnInitialize()
     Self:CheckState()
-    Self:RegisterMessage(Addon.EVENT_ACTIVE_CHANGE, Self.CheckState)
+    Self:CheckStateOn(Addon.EVENT_ACTIVE_CHANGE)
 end
 
 function Self:OnEnable()

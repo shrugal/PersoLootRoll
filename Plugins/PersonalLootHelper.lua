@@ -44,7 +44,7 @@ end
 
 -- Process incoming PLH message
 Comm.Listen(Self.PREFIX, function (event, msg, channel, _, unit)
-    if not Self:IsEnabled() or Addon.versions[unit] then return end
+    if not Self:IsEnabled() or not msg or Addon.versions[unit] then return end
 
     local action, itemId, owner, param = msg:match('^([^~]+)~([^~]+)~([^~]+)~?([^~]*)$')
     itemId = tonumber(itemId)
@@ -92,7 +92,7 @@ end
 
 function Self:OnInitialize()
     Self:CheckState()
-    Self:RegisterMessage(Addon.EVENT_ACTIVE_CHANGE, Self.CheckState)
+    Self:CheckStateOn(Addon.EVENT_ACTIVE_CHANGE)
 end
 
 function Self:OnEnable()
@@ -133,7 +133,7 @@ function Self:ROLL_BID(_, roll, bid, fromUnit, _, isImport)
                 -- Send KEEP message
                 Self.Send(Self.ACTION_KEEP, roll)
             end
-        elseif fromSelf and not roll.ownerId and bid ~= Roll.BID_PASS and Addon.GetCompAddonUser(roll.owner, Self.NAME) then
+        elseif fromSelf and not roll.ownerId and bid ~= Roll.BID_PASS and Addon:GetCompAddonUser(roll.owner, Self.NAME) then
             -- Send REQUEST message
             local request = Util.Select(bid, Roll.BID_NEED, Self.BID_NEED, Roll.BID_DISENCHANT, Self.BID_DISENCHANT, Self.BID_GREED)
             Self.Send(Self.ACTION_REQUEST, roll, request)
@@ -143,7 +143,7 @@ end
 
 ---@param roll Roll
 function Self:ROLL_AWARD(_, roll)
-    if roll.winner and not roll.isWinner and roll.isOwner and Addon.GetCompAddonUser(roll.winner, Self.NAME) and not roll.isTest then
+    if roll.winner and not roll.isWinner and roll.isOwner and Addon:GetCompAddonUser(roll.winner, Self.NAME) and not roll.isTest then
         -- Send OFFER message
         Self.Send(Self.ACTION_OFFER, roll, Unit.FullName(roll.winner))
     end

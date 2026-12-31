@@ -24,7 +24,7 @@ Self.LVL_THRESHOLD = 10
 Self.ILVL_THRESHOLD = 15
 
 -- Link pattern
-Self.PATTERN_LINK = "(|?c?f?f?%x*|H[^:]+:[^|]*|?h?[^|]*|?h?|?r?)"
+Self.PATTERN_LINK = "(|?c?n?I?Q?f?f?%x*:?|H[^:]+:[^|]*|?h?[^|]*|?h?|?r?)"
 
 -- Tooltip search patterns
 ---@type string
@@ -149,12 +149,30 @@ function Self.GetLink(str)
     end
 end
 
+-- Split a link into its color and the rest, because named colors like "|cnIQ4:" contain a colon that is not part of the item data
+---@param link string
+---@return string color
+---@return string data
+function Self.SplitLink(link)
+    local pos = link:find("|H", 1, true) or 1
+    return link:sub(1, pos - 1), link:sub(pos)
+end
+
+-- Get the item quality from the link color, which is either named after the quality or a hex value
+---@param link string
+---@return integer
+function Self.GetLinkQuality(link)
+    local quality, color = link:match("|cnIQ(%d+):"), link:match("|cff(%x+)")
+    -- TODO: This is a workaround for epic item links having color "a335ee", but ITEM_QUALITY_COLORS has "a334ee"
+    return tonumber(quality) or color == "a335ee" and 4 or color and Util.Tbl.FindWhere(ITEM_QUALITY_COLORS, "hex", "|cff" .. color) or 1
+end
+
 -- Get a version of the link for the given player level
 ---@param link string
 ---@param level integer
 function Self.GetLinkForLevel(link, level)
-    local i = 0
-    return link:gsub(":[^:]*", function(s)
+    local i, color, data = 0, Self.SplitLink(link)
+    return color .. data:gsub(":[^:]*", function(s)
         i = i + 1
         if i == Self.INFO.link.linkLevel then
             return ":" .. (level or GetMaxPlayerLevel())
@@ -166,8 +184,8 @@ end
 ---@param link string
 ---@param level integer
 function Self.GetLinkScaled(link, level)
-    local i, numBonusIds = 0, 1
-    return link:gsub(":([^:]*)", function(s)
+    local i, numBonusIds, color, data = 0, 1, Self.SplitLink(link)
+    return color .. data:gsub(":([^:]*)", function(s)
         i = i + 1
         if i == Self.INFO.link.numBonusIds then
             numBonusIds = tonumber(s) or 0
@@ -316,7 +334,7 @@ function Self.GetInfo(item, attr, ...)
                 return select(3, link:find(Self.INFO.link[attr] --[[@as string]]))
             else
                 local info, i, numBonusIds, bonusIds = Self.INFO.link, 0, 1
-                for v in link:gmatch(":(%-?%d*)") do
+                for v in select(2, Self.SplitLink(link)):gmatch(":(%-?%d*)") do
                     i = i + 1
                     if attr == "bonusIds" and i > info.numBonusIds then
                         if i > info.numBonusIds + numBonusIds then
@@ -338,10 +356,8 @@ function Self.GetInfo(item, attr, ...)
         if isInstance then
             return item:GetBasicInfo()[attr]
             -- quality
-        elseif attr == "quality" then
-            local color = Self.GetInfo(item, "color")
-            -- TODO: This is a workaround for epic item links having color "a335ee", but ITEM_QUALITY_COLORS has "a334ee"
-            return color == "a335ee" and 4 or color and Util.Tbl.FindWhere(ITEM_QUALITY_COLORS, "hex", "|cff" .. color) or 1
+        elseif attr == "quality" and link then
+            return Self.GetLinkQuality(link)
             -- equipLoc
         elseif attr == "equipLoc" and Self.IsGearToken(item) then
             return Self.GetGearTokenEquipLoc(item)
@@ -450,7 +466,7 @@ function Self:GetLinkInfo()
 
         -- Extract int data
         local i, attr = 0
-        for v in self.link:gmatch(":(%-?%d*)") do
+        for v in select(2, Self.SplitLink(self.link)):gmatch(":(%-?%d*)") do
             i = i + 1
 
             if info.bonusIds and Util.Num.In(i - info.numBonusIds, 1, self.numBonusIds or 0) then
@@ -467,8 +483,7 @@ function Self:GetLinkInfo()
             end
         end
 
-        -- TODO: This is a workaround for epic item links having color "a335ee", but ITEM_QUALITY_COLORS has "a334ee"
-        self.quality = self.color == "a335ee" and 4 or self.color and Util.Tbl.FindWhere(ITEM_QUALITY_COLORS, "hex", "|cff" .. self.color) or 1
+        self.quality = Self.GetLinkQuality(self.link)
 
         self.infoLevel = Self.INFO_LINK
     end
