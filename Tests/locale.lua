@@ -2,21 +2,17 @@ local Locale = PLR.Locale
 
 local LANGUAGES = { "deDE", "enUS", "esES", "esMX", "frFR", "itIT", "ptBR", "ruRU", "zhCN", "zhTW" }
 
----@param line string
----@return string
-local function Placeholders(line)
-    local list = {}
-    for placeholder in line:gsub("%%%%", ""):gmatch("%%%d?%$?%a") do tinsert(list, placeholder) end
-    return table.concat(list, " ")
-end
-
-test("uses the same placeholders in the chat messages of every language", function()
+-- The translations are only part of the finished build, see `run.py --build`.
+test("can fill the chat messages of every language", function()
     local wrong = {}
     for _, lang in ipairs(LANGUAGES) do
-        for key, line in pairs(Locale[lang]) do
-            local default = rawget(Locale.enUS, key)
-            if key ~= "lang" and default and Placeholders(line) ~= Placeholders(default) then
-                tinsert(wrong, ("%s %s: %s"):format(lang, key, line))
+        for key, default in pairs(Locale.enUS) do
+            local args = {}
+            for placeholder in default:gmatch("%%[sd]") do tinsert(args, placeholder == "%d" and 101 or "TEXT") end
+            -- Messages about items of others also get "him" or "her", which not every language uses
+            if key:find("_MASTERLOOT$") and (key:find("WINNER") or key:find("DISENCHANT")) then tinsert(args, "PRONOUN") end
+            if key ~= "lang" and #args > 0 and not pcall(Locale.GetLine, key, lang, unpack(args)) then
+                tinsert(wrong, ("%s %s: %s"):format(lang, key, Locale[lang][key]))
             end
         end
     end
