@@ -217,8 +217,11 @@ function Self.RegisterOptions()
                         val = Roll.AWARD_METHODS[val] or Roll.AWARD_BIDS
 
                         Self.db.profile.awardBefore = val
-                        Roll.AwardMethods:Add("epgp", Self.DetermineWinner, val)
-                        GUI.PlayerColumns:Update("epgp", "sortBefore", Util.Select(val, Roll.AWARD_VOTES, "votes", Roll.AWARD_BIDS, "bid", Roll.AWARD_ROLLS, "roll", "ilvl"))
+
+                        if Self:IsEnabled() then
+                            Roll.AwardMethods:Add("epgp", Self.DetermineWinner, val)
+                        end
+                        GUI.PlayerColumns:Update("epgpPR", "sortBefore", Util.Select(val, Roll.AWARD_VOTES, "votes", Roll.AWARD_BIDS, "bid", Roll.AWARD_ROLLS, "roll", "ilvl"))
                     end,
                     width = Options.WIDTH_THIRD_SCROLL
                 },

@@ -595,7 +595,7 @@ function Self.EVENT_CHECK(_, data, channel, sender, unit)
 
     -- Send disabled state
     if not Self.db.profile.enabled then
-        Comm.Send(Comm.EVENT_DISABLE, target)
+        Comm.Send(Comm.EVENT_DISABLE, nil, target)
     end
 end
 Comm.ListenData(Comm.EVENT_CHECK, Self.EVENT_CHECK, true)

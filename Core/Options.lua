@@ -1341,7 +1341,7 @@ function Self.WriteToClub(clubId, keyOrTbl, val)
                 local name = Util.Str.ToCamelCase(param)
                 found[name] = true
 
-                if not isKey or isKey == name then
+                if not isKey or keyOrTbl == name then
                     local v
                     if isKey then v = val else v = keyOrTbl[name] end
 

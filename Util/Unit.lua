@@ -26,7 +26,7 @@ Self.WARRIOR = 1
 -- Specs
 Self.SPECS = {
     250, 251, 252,      -- Death Knight
-    577, 581,           -- Demon Hunter
+    577, 581, 1480,     -- Demon Hunter
     102, 103, 104, 105, -- Druid
     1467, 1468, 1473,   -- Evoker
     253, 254, 255,      -- Hunter
@@ -50,7 +50,7 @@ Self.GROUP_RANK_ASSISTANT = 1
 
 -- Get the player's realm name for use in unit strings
 function Self.RealmName()
-    return (GetRealmName():gsub("%s", ""))
+    return (GetRealmName():gsub("[%s%-]", ""))
 end
 
 -- Get a unit's realm name
@@ -198,7 +198,8 @@ function Self.IsFriend(unit)
 
     unit = Self.Name(unit)
     for i=1, C_FriendList.GetNumFriends() do
-        if C_FriendList.GetFriendInfo(i) == unit then
+        local info = C_FriendList.GetFriendInfoByIndex(i)
+        if info and info.name == unit then
             return true
         end
     end
@@ -209,10 +210,13 @@ function Self.IsClubMember(unit)
     if not unit then return false end
 
     local guid = UnitGUID(unit)
+    if not guid then return false end
+
     for _,info in pairs(C_Club.GetSubscribedClubs()) do
         if info.clubType == Enum.ClubType.Character then
             for _,memberId in pairs(C_Club.GetClubMembers(info.clubId)) do
-                if C_Club.GetMemberInfo(info.clubId, memberId).guid == guid then
+                local member = C_Club.GetMemberInfo(info.clubId, memberId)
+                if member and member.guid == guid then
                     return true
                 end
             end
@@ -226,10 +230,13 @@ function Self.CommonClubs(unit)
     if not unit then return end
 
     local t, guid = Util.Tbl.New(), UnitGUID(unit)
+    if not guid then return t end
+
     for _,info in pairs(C_Club.GetSubscribedClubs()) do
         if info.clubType == Enum.ClubType.Character then
             for _,memberId in pairs(C_Club.GetClubMembers(info.clubId)) do
-                if C_Club.GetMemberInfo(info.clubId, memberId).guid == guid then
+                local member = C_Club.GetMemberInfo(info.clubId, memberId)
+                if member and member.guid == guid then
                     tinsert(t, info.clubId)
                 end
             end
@@ -337,6 +344,7 @@ end
 setmetatable(Self, {
     ---@param unit string
     __call = function (_, unit)
-        return unit and unit:gsub("-" .. Self.RealmName(), "") or ""
+        local suffix = "-" .. Self.RealmName()
+        return unit and (unit:sub(-#suffix) == suffix and unit:sub(1, -#suffix - 1) or unit) or ""
     end
 })

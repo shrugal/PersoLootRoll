@@ -3,6 +3,7 @@ local Name = ...
 ---@type Addon
 local Addon = select(2, ...)
 local AceComm = LibStub("AceComm-3.0")
+local AceComm = LibStub("AceComm-3.0")
 local CTL = ChatThrottleLib
 local Locale, Session, Roll, Unit, Util = Addon.Locale, Addon.Session, Addon.Roll, Addon.Unit, Addon.Util
 ---@class Comm
@@ -144,7 +145,7 @@ function Self.ShouldInitChat(target, item)
 
     if not IsInInstance() then
         if not byGroup.outdoor then Self.ChatInfo("BID_NO_CHAT_GRP", item, target, BUG_CATEGORY2) end
-        return byGroup.legacy
+        return byGroup.outdoor
     elseif Util.IsLegacyRun() then
         if not byGroup.legacy then Self.ChatInfo("BID_NO_CHAT_GRP", item, target, LFG_LIST_LEGACY) end
         return byGroup.legacy
@@ -225,7 +226,8 @@ end
 
 -- Listen for an addon message
 function Self.Listen(event, method, fromSelf, fromAll)
-    Addon:RegisterComm(Self.GetPrefix(event), function (event, msg, channel, sender)
+    -- Listeners of the addon object would be lost when the addon is turned off
+    AceComm.RegisterComm(Self, Self.GetPrefix(event), function (event, msg, channel, sender)
         if not canaccessallvalues(event, msg, channel, sender) then return end
         msg = msg ~= "" and msg ~= " " and msg or nil
         local unit = Unit(sender)
@@ -307,7 +309,7 @@ function Self.RollBid(roll, bid, fromUnit, randomRoll, isImport, silent)
                     if roll.whispers >= Self.MAX_WHISPERS then
                         Addon:Info(L["BID_MAX_WHISPERS"], Self.GetPlayerLink(owner), link, Self.MAX_WHISPERS, Self.GetTradeLink(owner))
                     elseif Self.ShouldInitChat(owner, link) then
-                        Self.ChatLine("MSG_BID_" .. random(Addon.db.profile.messages.whisper.variants and 5 or 1), owner, link or Locale.GetChatLine("MSG_ITEM", owner))
+                        Self.ChatLine("MSG_BID_" .. random(Addon.db.profile.messages.whisper.variants and 5 or 1), owner, link or Self.GetChatLine("MSG_ITEM", owner))
                         roll.whispers = roll.whispers + 1
 
                         Addon:Info(L["BID_CHAT"], Self.GetPlayerLink(owner), link, Self.GetTradeLink(owner))

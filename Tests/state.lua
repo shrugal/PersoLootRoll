@@ -127,3 +127,19 @@ test("rebuilds an open rolls window when a plugin adds or removes a player colum
     assertTrue(added, "The column is not shown")
     assertFalse(HasColumn(), "The column is still shown")
 end)
+
+test("keeps working after it was turned off and on", function()
+    PLR:Disable()
+    Sim.StartDungeon()
+    assertNil(Sim.ReceiveRoll(Sim.CLOAK, "Thrynn"), "A roll was added while the addon is off")
+    PLR:Enable()
+    Sim.Tick(5)
+    assertEquals(PLR.STATE_TRACKING, PLR.state)
+
+    local changes = 0
+    local listener = LibStub("AceEvent-3.0"):Embed({})
+    listener:RegisterMessage(PLR.Roll.EVENT_CHANGE, function() changes = changes + 1 end)
+    assertNotNil(Sim.ReceiveRoll(Sim.CLOAK, "Thrynn"), "Rolls of other players are not received")
+    listener:UnregisterAllMessages()
+    assertTrue(changes > 0, "The windows are not updated")
+end)

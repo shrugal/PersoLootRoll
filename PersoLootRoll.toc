@@ -9,7 +9,7 @@
 ## Notes-ruRU: Аддон для распределения персональной добычи.
 ## Version: @project-version@
 ## SavedVariables: PersoLootRollDB, PersoLootRollIconDB, PersoLootRollML, PersoLootRollDebug
-## OptionalDeps: Pawn, EPGPNext, WoWUnit
+## OptionalDeps: Pawn, EPGPNext
 
 # Libs
 Libs\libs.xml
@@ -33,5 +33,4 @@ GUI\gui.xml
 
 #@do-not-package@
 ## Version: 0-dev0
-Tests\tests.xml
 #@end-do-not-package@

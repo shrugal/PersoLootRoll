@@ -54,7 +54,7 @@ end
 -- Set an entry for the given key
 ---@param key any
 ---@param val any
----@param i integer Position in the list
+---@param i integer? Position in the list
 ---@return any
 function Self:Set(key, val, i)
     local prev, prevI = self:Get(key)
@@ -62,15 +62,16 @@ function Self:Set(key, val, i)
     if self.idKey then
         val[self.idKey] = key
 
-        if prev and i ~= prevI then
+        if prev then
             tremove(self.register, prevI)
-            i = i > prevI and i - 1 or i
-        else
-            i = i or prevI
+            i = i and i > prevI and i - 1 or i or prevI
         end
+
+        Util.Tbl.Insert(self.register, i, val)
+    else
+        self.register[key] = val
     end
 
-    Util.Tbl.Insert(self.register, not self.idKey and key or i, val, not self.idKey or prev)
     self:SendMessage(Self.EVENT_SET, key, val, prev, i or #self.register)
 
     return val

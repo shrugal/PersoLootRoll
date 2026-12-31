@@ -111,9 +111,9 @@ run `.release/release.sh`. The completed file(s) will be available in the `.rele
 release script can be found [here](https://gitlab.com/shrugal/wow-packager).
 
 ### Test
-You can run tests in-game or on the commandline. For in game tests install the [WoWUnit](https://github.com/Jaliborc/WoWUnit) addon so the tests will automatically
-run on login. For the CLI install the LUA binary for your OS and then run `lua Test.lua` to test the current working dir, or `lua Test.lua -b` to run the
-tests against a finished build.
+The tests run in [wow-ui-sim](https://github.com/Osso/wow-ui-sim), a simulator that loads the addon without the game. Install Python and Docker and then run
+`python Tests/run.py` to test the current working dir, `python Tests/run.py roll item` to only run some of the test files, or `python Tests/run.py --build` to
+run the tests against a finished build.
 
 ### Donate
 Click on the "Donate" button if you want to support the development of this addon or just buy me a beer. Always appreciated, never required!

@@ -50,7 +50,7 @@ Self.PATTERN_AGILITY = ITEM_MOD_AGILITY:gsub("%%c%%s", "^%%p(.+)")
 ---@type string
 Self.PATTERN_SOULBOUND = ITEM_SOULBOUND
 ---@type string
-Self.PATTERN_TRADE_TIME_REMAINING = BIND_TRADE_TIME_REMAINING:gsub("%%s", ".+")
+Self.PATTERN_TRADE_TIME_REMAINING = BIND_TRADE_TIME_REMAINING:gsub("[().+*?^$[%]-]", "%%%0"):gsub("%%s", ".+")
 ---@type string
 Self.PATTERN_APPEARANCE_KNOWN = TRANSMOGRIFY_TOOLTIP_APPEARANCE_KNOWN
 ---@type string
@@ -1007,7 +1007,7 @@ end
 -- Check against equipped ilvl
 function Self:HasSufficientLevel(unit, loc)
     unit = unit or "player"
-    loc = loc or Self:GetLocation()
+    loc = loc or self:GetLocation()
 
     if type(loc) == "table" then
         for _,l in pairs(loc) do
@@ -1473,7 +1473,7 @@ function Self.UpdatePlayerCacheWeapons()
                     -- Determine max ilvl for covering all the weapon's slots
                     if loc == Self.TYPE_WEAPONMAINHAND or loc == Self.TYPE_WEAPON and not dualWield then
                         cache.ilvl = max(main, twohand, dualWield and both2 or both1)
-                    elseif loc == Util.In(loc, Self.TYPES_OFFHAND) then
+                    elseif Util.In(loc, Self.TYPES_OFFHAND) then
                         cache.ilvl = max(off, twohand, dualWield and both2 or 0)
                     else
                         cache.ilvl = max(min(max(main, both1), off), twohand, dualWield and max(min(main, both1), both2) or 0)

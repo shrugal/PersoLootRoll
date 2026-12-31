@@ -21,27 +21,9 @@ build:
       - .release/PersoLootRoll/
       - .release/*.zip
 
-quicktest:
+.test: &test
   stage: test
-  except: *releases
-  variables:
-    GIT_DEPTH: 1
-    GIT_SUBMODULE_STRATEGY: normal
-  script:
-    - lua Test.lua
-
-test:
-  stage: test
-  only: *releases
-  variables:
-    GIT_DEPTH: 1
-    GIT_SUBMODULE_STRATEGY: normal
-  script:
-    - lua Test.lua -b
-  
-simtest:
-  stage: test
-  # Keep in sync with IMAGE in Tests/Sim/run.py
+  # Keep in sync with IMAGE in Tests/run.py
   image:
     name: ghcr.io/osso/wow-ui-sim:0.1.44@sha256:35cffab5087d3b4e73ba225d26dddbc248e32cf306c8d3e06517b295c5345795
     entrypoint: [""]
@@ -49,13 +31,23 @@ simtest:
   variables:
     GIT_DEPTH: 1
     GIT_SUBMODULE_STRATEGY: normal
-  script:
-    - python3 Tests/Sim/run.py
   artifacts:
     when: always
     paths:
-      - Tests/Sim/out/*.log
+      - Tests/out/*.log
     expire_in: 1 week
+
+quicktest:
+  <<: *test
+  except: *releases
+  script:
+    - python3 Tests/run.py
+
+test:
+  <<: *test
+  only: *releases
+  script:
+    - python3 Tests/run.py --build
 
 curseforge:
   stage: deploy

@@ -612,7 +612,7 @@ function Self:RegisterErrorHandler()
 end
 
 local function cleanFilePaths(msg)
-    return strtrim(tostring(msg or ""), "\n"):gsub("@?Interface\\AddOns\\", "")
+    return (strtrim(tostring(msg or ""), "\n"):gsub("\\", "/"):gsub("@?Interface/AddOns/", ""))
 end
 
 -- Check for PLR errors and log them
@@ -622,7 +622,7 @@ function Self:HandleError(msg, stack, locals)
         stack = cleanFilePaths(stack)
 
         -- Just print the error message if HandleError or LogExport caused it
-        local file = Name .. "\\Core\\Addon.lua[^\n]*"
+        local file = Name .. "/Core/Addon.lua[^\n]*"
         if stack:match(file .. "HandleError") or stack:match(file .. "LogExport") then
             self.errors = math.huge
             self:Print("|cffff0000[ERROR]|r " .. msg .. "\n\nThis is an error in the error-handling system itself. Please create a new ticket on Curse, WoWInterface or GitLab, copy & paste the error message in there and add any additional info you might have. Thank you! =)")
@@ -631,8 +631,8 @@ function Self:HandleError(msg, stack, locals)
             self.errorRate = max(0, self.errorRate - Self.LOG_MAX_ERROR_RATE * (GetTime() - self.errorPrev)) + 1
             self.errorPrev = GetTime()
 
-            for match in stack:gmatch(Name .. "\\([^\n]+)") do
-                if match and (not Util.Str.StartsWith(match, "Libs") or Util.Str.StartsWith(match, "Libs\\LibUtil")) then
+            for match in stack:gmatch(Name .. "/([^\n]+)") do
+                if match and (not Util.Str.StartsWith(match, "Libs") or Util.Str.StartsWith(match, "Libs/LibUtil")) then
                     self.errors = self.errors + 1
 
                     self:Log(Self.ECHO_ERROR, msg .. "\n" .. stack)

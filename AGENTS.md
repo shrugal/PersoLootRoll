@@ -9,11 +9,10 @@ This repo is a World of Warcraft addon written in Lua, built on the Ace3 framewo
   - [Init.lua](Init.lua): global namespace setup, Ace3 addon and module registration.
   - [README.md](README.md): project description, feature list, command reference and build/test instructions.
   - [CHANGELOG.md](CHANGELOG.md), [CHANGES.md](CHANGES.md): release history and notes.
-  - [Test.lua](Test.lua): standalone Lua harness that stubs the WoW API so the test suite can run outside the game.
   - [.idehelper.lua](.idehelper.lua): EmmyLua annotations for external classes the language server cannot see.
 - Libs/
   - Ace3 (AceAddon, AceComm, AceConfig, AceConsole, AceDB, AceEvent, AceGUI, AceHook, AceLocale, AceSerializer, AceTimer), LibStub, CallbackHandler, LibDataBroker, LibDBIcon.
-  - Git submodules and packager externals: LibUtil, LibRealmInfo, LibDataBroker-1.1, WoWUnit.
+  - Git submodules and packager externals: LibUtil, LibRealmInfo, LibDataBroker-1.1.
 - Util/
   - [Util/Util.lua](Util/Util.lua): the `Addon.Util` namespace, which inherits everything from LibUtil (`Tbl`, `Str`, `Num`, `Fn`, `Bool`, `Misc`) and adds WoW helpers for groups, instances and loot methods.
   - [Util/Comm.lua](Util/Comm.lua): addon message protocol, chat output and whisper handling.
@@ -45,9 +44,9 @@ This repo is a World of Warcraft addon written in Lua, built on the Ace3 framewo
   - [GUI/Actions.lua](GUI/Actions.lua): the pending actions list.
   - [GUI/Widgets](GUI/Widgets): custom AceGUI widgets.
 - Tests/
-  - [Tests/Common.lua](Tests/Common.lua): shared helpers and fixtures.
-  - Unit tests under [Tests/Unit](Tests/Unit), mirroring the source folder layout.
-  - Simulator tests under [Tests/Sim](Tests/Sim), with screenshot scenes and the script that runs them.
+  - [Tests/run.py](Tests/run.py): runs the tests and renders screenshots in a simulator.
+  - [Tests/common.lua](Tests/common.lua): shared setup, mocks and helpers, all in the global table `Sim`.
+  - One test file per source file or area, and scenes for screenshots in [Tests/screenshots](Tests/screenshots).
 
 ## Dependencies and toolkits
 
@@ -59,7 +58,7 @@ This repo is a World of Warcraft addon written in Lua, built on the Ace3 framewo
   - The Ace3 folders in [Libs](Libs) are unmodified copies of the official release `r1403` from https://github.com/WoWUIDev/Ace3. Update all of them together.
   - Options run through AceConfig, AceConfigDialog and AceDBOptions. All UI is built with AceGUI, there are almost no XML frame definitions.
 - Optional addon integrations (declared in TOC)
-  - Pawn for stat weights, EPGPNext for EP/GP handling, WoWUnit for in-game tests.
+  - Pawn for stat weights, EPGPNext for EP/GP handling.
   - Protocol level compatibility with PersonalLootHelper and RCLootCouncil, so groups running those addons still see bids and awards.
 - Localization
   - AceLocale with `enUS` as the fallback. Chat messages also exist per language, so PLR can whisper players in the language of their realm.
@@ -105,26 +104,23 @@ This repo is a World of Warcraft addon written in Lua, built on the Ace3 framewo
 
 ## Testing
 
-- There are two suites: fast unit tests for single functions, and simulator tests for the addon as a whole.
-
-### Unit tests
-
-- The suite runs in two places from the same files: in game through the WoWUnit addon, and on the command line through [Test.lua](Test.lua), which stubs the WoW API.
-- Run `lua Test.lua` to test the working copy, or `lua Test.lua -b` to test a finished build in `.release/`.
-- CI runs `lua Test.lua` on every push and `lua Test.lua -b` for release tags.
-- Tests live in [Tests/Unit](Tests/Unit), mirroring the source layout, and are registered in [Tests/tests.xml](Tests/tests.xml). The folder is loaded only from the `#@do-not-package@` block of the TOC, so it never ships.
-
-### Simulator tests
-
-- These tests run in [wow-ui-sim](https://github.com/Osso/wow-ui-sim), a simulator that loads Blizzard's UI code and this addon without the game. It needs Python and a running Docker.
-  - `python Tests/Sim/run.py` runs the tests. CI does the same on every push and release tag.
-  - `python Tests/Sim/run.py --screenshot rolls` renders [Tests/Sim/screenshots/rolls.lua](Tests/Sim/screenshots/rolls.lua) to `Tests/Sim/out/rolls.png`. Look at the image after every change to the layout.
-- Tests live in `Tests/Sim/*.lua`, with shared helpers in [Tests/Sim/common.lua](Tests/Sim/common.lua). `A_Admin` fakes game state, see the [simulator docs](https://github.com/Osso/wow-ui-sim/tree/master/docs/admin-api).
+- All tests run in [wow-ui-sim](https://github.com/Osso/wow-ui-sim), a simulator that loads Blizzard's UI code and this addon without the game. It needs Python and a running Docker.
+  - `python Tests/run.py` runs all tests in about a minute, split over up to three simulators. CI does the same on every push.
+  - `python Tests/run.py item roll` only runs [Tests/item.lua](Tests/item.lua) and [Tests/roll.lua](Tests/roll.lua).
+  - `python Tests/run.py --build` tests the finished build in `.release/`. CI does the same for release tags.
+  - `python Tests/run.py --screenshot rolls` renders [Tests/screenshots/rolls.lua](Tests/screenshots/rolls.lua) to `Tests/out/rolls.png`. Look at the image after every change to the layout.
+- Writing tests
+  - Every `Tests/*.lua` file is picked up automatically. `A_Admin` fakes game state, see the [simulator docs](https://github.com/Osso/wow-ui-sim/tree/master/docs/admin-api).
+  - Every test starts alone in the open world, with default options and without rolls. Use `Sim.JoinGroup` or `Sim.StartDungeon` to change that.
+  - Replace functions with `Sim.Replace`, `Sim.Return` and `Sim.Spy`. They are restored after the test, even if it fails.
+  - Time only moves with `Sim.Tick`, in steps of 50 ms.
+  - Add a test for every bug you fix, and check that it fails without the fix.
 - A run fails on failed assertions and on any Lua error.
-- The simulator has gaps. When a function is missing there, check that the real client has it before adding a stand-in to [Tests/Sim/common.lua](Tests/Sim/common.lua).
-- Not covered: looting and trading real items, raids, masterloot sessions, inspecting players, other installed loot addons and the client's addon CPU limit (raised).
+- The simulator has gaps. When a function is missing there, check that the real client has it before adding a stand-in to [Tests/common.lua](Tests/common.lua).
+- Only tested with stand-ins: bags and tooltips of real items, the trade window, inspecting players, guilds and communities, EPGP and Pawn.
+- Not covered: raids, several real clients talking to each other, other installed loot addons and the client's addon CPU limit (raised).
 - Testing in the real client
-  - Get the simulator tests to pass first, then ask the user to `/reload` and try the change.
+  - Get the tests to pass first, then ask the user to `/reload` and try the change.
   - NEVER send key presses, clicks or other input to the game, not even for `/reload`. Blizzard's EULA forbids software that controls the game.
   - Reading screenshots, `Logs` and SavedVariables files is fine. SavedVariables are only written on `/reload` and logout.
 
@@ -165,8 +161,7 @@ This repo is a World of Warcraft addon written in Lua, built on the Ace3 framewo
 - When integrating with other addons, gate everything on an availability check and follow the existing plugin modules in [Plugins](Plugins).
 - Modules that turn themselves on and off define `ShouldBeEnabled` and call `Self:CheckStateOn(message, event)` in `OnInitialize`. Listeners registered on the module itself are removed when it turns off.
 - The lists in [Data](Data) are generated in game. Regenerate them with `/plr trinkets` and `/plr instances` after a content patch instead of editing them by hand.
-- Run the test suite with `lua Test.lua` before committing changes to `Util`, `Models` or `Core`.
-- Run `python Tests/Sim/run.py` before committing changes to the addon's code.
+- Run `python Tests/run.py` before committing changes to the addon's code.
 - Upstream source and issue tracker live at https://gitlab.com/shrugal/PersoLootRoll, with release info and wiki pages on CurseForge.
 - A documentation of the World of Warcraft API can be found at https://warcraft.wiki.gg/wiki/World_of_Warcraft_API
 

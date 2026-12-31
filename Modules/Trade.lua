@@ -144,7 +144,7 @@ function Self:TRADE_SHOW()
         -- Find items the target has won and add them to the trade window
         local i = 1
         for _,roll in pairs(Addon.rolls) do
-            if i > MAX_TRADE_ITEMS then
+            if i > MAX_TRADABLE_ITEMS then
                 break
             elseif roll.item.isOwner and roll.winner == Self.target and not roll.traded then
                 local bag, slot, isTradable = roll.item:GetPosition()
@@ -161,12 +161,16 @@ end
 
 ---@param slot integer
 function Self:TRADE_PLAYER_ITEM_CHANGED(_, slot)
-    Self.items.player[slot] = GetTradePlayerItemLink(slot)
+    if slot <= MAX_TRADABLE_ITEMS then
+        Self.items.player[slot] = GetTradePlayerItemLink(slot)
+    end
 end
 
 ---@param slot integer
 function Self:TRADE_TARGET_ITEM_CHANGED(_, slot)
-    Self.items.target[slot] = GetTradeTargetItemLink(slot)
+    if slot <= MAX_TRADABLE_ITEMS then
+        Self.items.target[slot] = GetTradeTargetItemLink(slot)
+    end
 end
 
 function Self:TRADE_CLOSED()

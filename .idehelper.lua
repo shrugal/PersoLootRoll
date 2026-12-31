@@ -6,12 +6,6 @@
 -- IDEs work with some external classes and types
 ---
 
----@class WoWUnit
----@field IsTrue fun(val: any)
----@field AreEqual fun(a: any, b: any)
----@field Replace fun(obj: table, key: any, val: any) | fun(key: any, val: any)
-WoWUnit = nil
-
 ---@class BugGrabber
 ---@field RegisterCallback fun(obj: table, event: string, callback: function)
 BugGrabber = nil

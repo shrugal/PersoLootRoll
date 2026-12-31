@@ -1,0 +1,102 @@
+local Inspect, Item = PLR.Inspect, PLR.Item
+
+---Give a group member items, and levels by item ID.
+local function SetItems(items, levels)
+    Sim.Replace("GetInventoryItemTexture", function(_, slot) return items[slot] ~= nil and 1 or nil end)
+    Sim.Replace("GetInventoryItemLink", function(_, slot) return items[slot] and Sim.GetLink(items[slot]) or nil end)
+    Sim.Replace("GetInventoryItemID", function(_, slot) return items[slot] or nil end)
+    local GetInfo = Item.GetInfo
+    Sim.Replace(Item, "GetInfo", function(item, attr, ...)
+        if attr == "maxLevel" then return levels[GetInfo(item, "id")] end
+        return GetInfo(item, attr, ...)
+    end)
+end
+
+test("saves the items and levels of other players", function()
+    Sim.StartDungeon()
+    SetItems({ [INVSLOT_HEAD] = Sim.HELM, [INVSLOT_FINGER1] = Sim.RING, [INVSLOT_FINGER2] = 221136 }, { [Sim.HELM] = 500, [Sim.RING] = 520, [221136] = 510 })
+    Inspect.Update("Thrynn")
+    assertTrue(Inspect.IsValid("Thrynn"))
+    assertEquals(500, Inspect.GetLevel("Thrynn", Item.TYPE_HEAD))
+    assertEquals(510, Inspect.GetLevel("Thrynn", Item.TYPE_FINGER))
+    assertEquals(0, Inspect.GetLevel("Thrynn", Item.TYPE_NECK))
+    assertEquals(Sim.GetLink(Sim.RING), Inspect.GetLink("Thrynn", INVSLOT_FINGER1))
+    assertNil(Inspect.queue.Thrynn)
+    assertEquals(0, Inspect.GetLevel("Kazzara", Item.TYPE_HEAD))
+    assertNil(Inspect.GetLink("Kazzara", INVSLOT_HEAD))
+end)
+
+test("tries again when item data is missing", function()
+    Sim.StartDungeon()
+    SetItems({ [INVSLOT_HEAD] = false }, {})
+    Inspect.queue.Thrynn = 3
+    Inspect.Update("Thrynn")
+    assertEquals(2, Inspect.queue.Thrynn)
+    Inspect.Update("Thrynn")
+    Inspect.Update("Thrynn")
+    assertNil(Inspect.queue.Thrynn)
+end)
+
+test("forgets old data", function()
+    Sim.StartDungeon()
+    Inspect.Update("Thrynn")
+    Inspect.cache.Thrynn.time = GetTime() - Inspect.REFRESH - 1
+    assertFalse(Inspect.IsValid("Thrynn"))
+    Inspect.queue.Thrynn = nil
+    Inspect.Queue()
+    assertNotNil(Inspect.queue.Thrynn)
+end)
+
+test("only queues players while tracking", function()
+    Inspect.Queue("Thrynn")
+    assertNil(Inspect.queue.Thrynn)
+    Sim.StartDungeon()
+    Inspect.Clear()
+    Inspect.Queue("Thrynn")
+    assertEquals(Inspect.MAX_PER_CHAR, Inspect.queue.Thrynn)
+    assertNil(Inspect.queue.Kazzara)
+    Inspect.Queue()
+    assertNotNil(Inspect.queue.Kazzara)
+    assertEquals(GetTime(), Inspect.lastQueued)
+end)
+
+test("inspects queued players one after another", function()
+    Sim.StartDungeon()
+    Inspect.Stop()
+    wipe(Inspect.queue)
+    Inspect.queue.Thrynn, Inspect.queue.Kazzara = 2, 5
+    Sim.Return("CanInspect", true)
+    local inspected = Sim.Spy("NotifyInspect")
+    Sim.Replace("ClearInspectPlayer", function() end)
+    Sim.Replace("GetPlayerInfoByGUID", function(guid) return nil, nil, nil, nil, nil, guid, "" end)
+    Inspect.Start()
+    assertTableEquals({ { "Kazzara" } }, inspected)
+
+    -- Data for someone else, for example from another addon
+    A_Admin.FireEvent("INSPECT_READY", "Jaina")
+    assertNil(Inspect.cache.Jaina)
+    assertEquals("Kazzara", Inspect.target)
+    A_Admin.FireEvent("INSPECT_READY", "Kazzara")
+    assertNotNil(Inspect.cache.Kazzara)
+    assertNil(Inspect.target)
+end)
+
+test("pauses during boss fights", function()
+    Sim.StartDungeon()
+    assertNotNil(Inspect.timer)
+    A_Admin.FireEvent("ENCOUNTER_START", 1, "Boss", 23, 5)
+    assertNil(Inspect.timer)
+    A_Admin.FireEvent("ENCOUNTER_END", 1, "Boss", 23, 5, 1)
+    assertNotNil(Inspect.timer)
+end)
+
+test("follows players who join and leave", function()
+    Sim.StartDungeon()
+    Inspect.Clear()
+    Sim.ReceiveChat("CHAT_MSG_SYSTEM", ERR_JOINED_GROUP_S:format("Jaina"))
+    assertNotNil(Inspect.queue.Jaina)
+    Inspect.Update("Jaina")
+    Sim.ReceiveChat("CHAT_MSG_SYSTEM", ERR_LEFT_GROUP_S:format("Jaina"))
+    assertNil(Inspect.queue.Jaina)
+    assertNil(Inspect.cache.Jaina)
+end)

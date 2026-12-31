@@ -186,8 +186,9 @@ function Self.UnitAccept(unit)
     if config.friend and Unit.IsFriend(unit) then
         return true
     elseif Unit.IsGuildMember(unit) then
+        -- The guild master has rank 0
         local rank = select(3, GetGuildInfo(unit))
-        if config.guildmaster and rank == 1 or config.guildofficer and rank == 2 then
+        if config.guildmaster and rank == 0 or config.guildofficer and rank == 1 then
             return true
         end
     end
@@ -237,7 +238,7 @@ function Self.SetRules(rules, silent)
             answers1 = c.rules.needAnswers,
             answers2 = c.rules.greedAnswers,
             council = next(council) and council or nil,
-            votePublic = c.council.votePublic,
+            votePublic = c.rules.votePublic,
             allowKeep = c.rules.allowKeep
         }
 

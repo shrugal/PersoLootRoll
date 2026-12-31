@@ -2,6 +2,7 @@
 local Name = ...
 ---@type Addon
 local Addon = select(2, ...)
+local AceEvent = LibStub("AceEvent-3.0")
 ---@type L
 local L = LibStub("AceLocale-3.0"):GetLocale(Name)
 local CB = LibStub("CallbackHandler-1.0")
@@ -157,7 +158,8 @@ Self.EVENT_CHANGE = "PLR_ROLL_CHANGE"
 Self.EVENTS = { Self.EVENT_ADD, Self.EVENT_CLEAR, Self.EVENT_START, Self.EVENT_RESTART, Self.EVENT_CANCEL, Self.EVENT_ADVERTISE, Self.EVENT_BID, Self.EVENT_VOTE, Self.EVENT_END, Self.EVENT_AWARD, Self.EVENT_TRADE, Self.EVENT_TOGGLE, Self.EVENT_CHAT, Self.EVENT_STATUS }
 
 local changeFn = function(...) Addon:SendMessage(Self.EVENT_CHANGE, ...) end
-for _, e in pairs(Self.EVENTS) do Addon:RegisterMessage(e, changeFn) end
+-- Listeners of the addon object would be lost when the addon is turned off
+for _, e in pairs(Self.EVENTS) do AceEvent.RegisterMessage(Self, e, changeFn) end
 
 -------------------------------------------------------
 --                   Award methods                   --
@@ -434,7 +436,7 @@ function Self.Update(data, unit)
 
         return true
         -- The winner can inform us that it has been traded, or the item owner if the winner doesn't have the addon or he traded it to someone else
-    elseif roll.winner and (unit == roll.winner or unit == roll.item.owner and not Addon:UnitIsTracking(roll.winner) or data.traded ~= roll.winner) then
+    elseif roll.winner and (unit == roll.winner or unit == roll.item.owner and (not Addon:UnitIsTracking(roll.winner) or data.traded ~= roll.winner)) then
         roll.item:OnLoaded(function()
             -- Register when the roll has been traded
             if data.traded ~= roll.traded then
@@ -693,17 +695,17 @@ function Self:Bid(bid, fromUnit, roll, isImport, silent)
         -- Let everyone know
         Comm.RollBid(self, bid, fromUnit, roll, isImport, silent)
 
-        -- Check if we should end the roll
-        if not (self:ShouldEnd() and self:End()) and self.isOwner then
+        -- Pick someone else if the winner just passed on the item
+        if self.isOwner and self.winner == fromUnit and bid == Self.BID_PASS and not self.traded then
+            self:End(nil, false, true)
+            -- Check if we should end the roll
+        elseif not (self:ShouldEnd() and self:End()) and self.isOwner then
             -- or start if in chill mode
             if self.status == Self.STATUS_PENDING then
                 self:Start(false, silent)
                 -- or advertise to chat
             elseif self.status == Self.STATUS_RUNNING then
                 self:Advertise(Util.Check(silent, false, nil))
-                -- or if the winner just passed on the item
-            elseif self.winner == fromUnit and bid == Self.BID_PASS and not self.traded then
-                self:End(nil, false, true)
             end
         end
     end
@@ -941,7 +943,7 @@ local fn = Util.Fn.Debounce(function()
         end
     end
 end, 0)
-Addon:RegisterMessage(Self.EVENT_STATUS, function(_, roll)
+AceEvent.RegisterMessage(Self, Self.EVENT_STATUS, function(_, roll)
     if roll.isOwner then fn() end
 end)
 
@@ -1417,7 +1419,7 @@ function Self:CanBeAwardedRandomly()
     elseif self:HasMasterlooter() then
         local disenchanter = Addon.db.profile.masterloot.rules.disenchanter[GetRealmName()]
         for name in pairs(disenchanter or Util.Tbl.EMPTY) do
-            if Unit.InGroup(disenchanter) then
+            if Unit.InGroup(name) then
                 return true
             end
         end
@@ -1452,7 +1454,7 @@ function Self:UnitCanBid(unit, bid, checkInterest)
     elseif not self.bids[unit] and self:UnitCanWin(unit, true, checkInterest) then
         if self.status == Self.STATUS_DONE then
             -- Only non-pass bids on done rolls, and only if there are no non-pass bids
-            return bid ~= Self.BID_PASS and Util.Tbl.CountExcept(self.rolls, Self.BID_PASS) == 0
+            return bid ~= Self.BID_PASS and Util.Tbl.CountExcept(self.bids, Self.BID_PASS) == 0
         else
             return true
         end

@@ -134,6 +134,11 @@ Self.CLASSES = {
               role = Self.ROLE_TANK,
               attribute = LE_UNIT_STAT_AGILITY,
               artifact = { id = 128832, relics = { RELIC_SLOT_TYPE_IRON, RELIC_SLOT_TYPE_ARCANE, RELIC_SLOT_TYPE_FEL }, twinId = 128831 }
+            },
+            { -- Devourer
+              role = Self.ROLE_RANGED,
+              attribute = LE_UNIT_STAT_INTELLECT,
+              artifact = { id = 0, relics = {} }
             }
         }
     },

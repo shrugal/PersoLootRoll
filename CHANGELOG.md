@@ -1,3 +1,17 @@
+Version 25.05
+
+- Exchange rolls, bids and awards with Personal Loot Helper users again when in a group
+- Start inspecting group members as soon as loot tracking starts, and stop when leaving the group
+- Update ToC version for patch 12.1.7
+- Fix addon not starting on patch 12.1.7
+- Fix wrong button icons on the game's own loot rolls after a PersoLootRoll roll
+- Fix rolls window not opening
+- Fix error when the raid roster changes
+- Fix class set tokens, trinkets and other items not being recognized by their item links
+- Fix error when leaving a group while the frame of an ended roll is still open
+- Fix EPGP plugin not turning on and off with loot tracking, and not retrying failed GP credits
+- Internal: Update Ace3 libraries
+
 Version 25.04
 
 - Update ToC version for patch 12.1.5

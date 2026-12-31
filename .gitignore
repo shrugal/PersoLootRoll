@@ -4,4 +4,4 @@
 !.release/.env.example
 .claude/settings.local.json
 __pycache__/
-Tests/Sim/out/
+Tests/out/

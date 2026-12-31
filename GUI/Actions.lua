@@ -375,7 +375,7 @@ function Self.CreateHeaderIconButton(text, n, onClick, icon, ...)
         .SetPoint("TOPRIGHT", -(n-1)*17 - 3, -2)
         .Show()()
     f.image:SetPoint("TOP")
-    f.OnRelease = Self.ResetIcon
+    f.OnRelease = GUI.ResetIcon
 
     return f
 end
