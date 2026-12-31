@@ -1,3 +1,21 @@
+Version 25.07
+
+- Add support for the Demon Hunter specialization Devourer
+- Show a chat message again when an error occurs, so it can be reported with `/plr log`
+- Follow the outdoor group option for chat messages in the open world
+- Fix looted items that are bound but can still be traded not being offered to the group
+- Fix item not being given to the next player when the winner passes on it
+- Fix addon messages of other players being ignored after turning the addon off and on again
+- Fix wrong comparison of off-hand items and required levels
+- Fix items being marked as traded by messages from uninvolved group members
+- Fix items being awarded randomly to players who are no longer in the group
+- Fix items being put into the "will not be traded" slot of the trade window
+- Fix guild master and officers not being recognized when accepting masterlooters automatically
+- Fix the public votes option for masterlooters having no effect
+- Fix friends, community members and players on realms with a dash in their name not being recognized
+- Fix the option for when to apply EPGP priority turning it on without the EPGP plugin
+- Internal: Replace unit tests with simulator tests that cover the whole addon
+
 Version 25.05
 
 - Exchange rolls, bids and awards with Personal Loot Helper users again when in a group
