@@ -259,6 +259,20 @@
     "LOOT_ROLL_TYPE_PASS",
     "Round",
     "SetDesaturation",
-    "UIParentLoadAddOn"
+    "UIParentLoadAddOn",
+    "A_Admin",
+    "assertAlmostEquals",
+    "assertContains",
+    "assertCount",
+    "assertEquals",
+    "assertFalse",
+    "assertNil",
+    "assertNotEquals",
+    "assertNotNil",
+    "assertStartsWith",
+    "assertTableContains",
+    "assertTableEquals",
+    "assertTrue",
+    "assertType"
   ]
 }
